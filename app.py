@@ -240,8 +240,14 @@ def serve_circular_favicon():
 @app.route('/generate', methods=['POST'])
 def generate():
     try:
-        req = request.json
-        
+        req = request.get_json(silent=True)
+        if not isinstance(req, dict):
+            return jsonify({'success': False, 'error': 'Expected JSON object'}), 400
+        if not isinstance(req.get('data'), str) or not req['data'].strip():
+            return jsonify({'success': False, 'error': 'Non-empty data is required'}), 400
+        if len(req['data']) > 2048:
+            return jsonify({'success': False, 'error': 'Data is too long'}), 400
+
         # 1. VERSION=NONE allows auto-scaling based on data length
         # 2. BOX_SIZE=20 ensures high resolution (approx 800x800px)
         # 3. BORDER=4 is the standard "Quiet Zone" required for scanners
@@ -286,4 +292,4 @@ def generate():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1', port=5000)
